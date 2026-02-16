@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Admin Leaderboard</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600&display=swap" rel="stylesheet">
+
+<style>
+body{
+    margin:0;
+    height:100vh;
+    overflow:hidden;
+    background:url("bg.png") no-repeat center center;
+    background-size:cover;
+    font-family:'Orbitron', sans-serif;
+    color:#00ffff;
+    position:relative;
+}
+
+/* ⭐ Floating Stars */
+.stars{
+    position:absolute;
+    width:100%;
+    height:100%;
+    overflow:hidden;
+    z-index:0;
+}
+
+.star{
+    position:absolute;
+    background:white;
+    border-radius:50%;
+    opacity:0;
+    animation: moveStars linear infinite;
+}
+
+@keyframes moveStars{
+    0%{ transform: translateY(0); opacity:0; }
+    10%{ opacity:1; }
+    100%{ transform: translateY(-120vh); opacity:0; }
+}
+
+/* Center container */
+.content{
+    position:relative;
+    z-index:5;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    height:100vh;
+}
+
+/* 🔥 Floating Logo */
+.logo{
+    width:200px;
+    margin-bottom:100px;
+    animation: floatLogo 4s ease-in-out infinite;
+}
+
+@keyframes floatLogo{
+    0%{ transform: translateY(0px); }
+    50%{ transform: translateY(-15px); }
+    100%{ transform: translateY(0px); }
+}
+
+/* 🔥 Login Card */
+.login-card{
+    background:rgba(0,0,0,0.8);
+    padding:40px;
+    border-radius:15px;
+    box-shadow:0 0 30px #00ffff;
+    text-align:center;
+    width:350px;
+}
+
+.login-card h2{
+    margin-bottom:20px;
+    text-shadow:0 0 10px #00ffff;
+}
+
+.login-card input{
+    width:100%;
+    padding:12px;
+    border:none;
+    border-radius:6px;
+    margin-bottom:20px;
+    font-family:'Orbitron', sans-serif;
+}
+
+.login-card button{
+    width:100%;
+    padding:12px;
+    border:none;
+    border-radius:6px;
+    background:#00ffff;
+    color:black;
+    font-weight:bold;
+    cursor:pointer;
+}
+
+.login-card button:hover{
+    background:white;
+}
+
+/* 🔥 Table Design */
+.table-container{
+    width:95%;
+    margin-top:30px;
+
+    /* ✅ SCROLLING ADDED ONLY HERE */
+    max-height:500px;
+    overflow-y:auto;
+}
+
+table{
+    width:100%;
+    border-collapse:collapse;
+    background:rgba(0,0,0,0.8);
+    box-shadow:0 0 25px #00ffff;
+}
+
+th, td{
+    border:1px solid #00ffff;
+    padding:10px;
+    font-size:14px;
+}
+
+th{
+    background:#001f2f;
+}
+
+.hidden{
+    display:none;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="stars" id="stars"></div>
+
+<div class="content">
+
+<img src="logo.png" class="logo" alt="Logo">
+
+<div id="loginBox" class="login-card">
+    <h2>ADMIN LOGIN</h2>
+    <input type="password" id="adminPass" placeholder="Enter Admin Password">
+    <button onclick="checkPassword()">ENTER</button>
+</div>
+
+<div id="leaderboardSection" class="hidden table-container">
+<h1 style="text-align:center; text-shadow:0 0 15px #00ffff;">ADMIN LEADERBOARD</h1>
+<table>
+<thead>
+<tr>
+<th>Rank</th>
+<th>Name</th>
+<th>Email</th>
+<th>Year</th>
+<th>Department</th>
+<th>College</th>
+<th>Phone</th>
+<th>Puzzle Time</th>
+</tr>
+</thead>
+<tbody id="leaderboardBody"></tbody>
+</table>
+</div>
+
+</div>
+
+<script type="module">
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getFirestore, collection, onSnapshot } 
+ from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAKLLtZDr3ORwL-A4QRL8c-OvW_E1vnNY",
+  authDomain: "ai-event-registration.firebaseapp.com",
+  projectId: "ai-event-registration",
+  storageBucket: "ai-event-registration.firebasestorage.app",
+  messagingSenderId: "135670299425",
+  appId: "1:135670299425:web:f4832732b46fa1fafadc60"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+function formatTime(seconds){
+    seconds = Number(seconds);
+    let minutes = Math.floor(seconds / 60);
+    let remainingSeconds = seconds % 60;
+    if(remainingSeconds < 10){
+        remainingSeconds = "0" + remainingSeconds;
+    }
+    return minutes + ":" + remainingSeconds;
+}
+
+window.checkPassword = async function(){
+
+    const pass = document.getElementById("adminPass").value;
+
+    if(pass !== "hari123"){
+        alert("Wrong Password");
+        return;
+    }
+
+    document.getElementById("loginBox").style.display = "none";
+    document.getElementById("leaderboardSection").classList.remove("hidden");
+
+onSnapshot(collection(db, "candidates"), (snapshot) => {
+
+    let completed = [];
+    let notCompleted = [];
+
+    snapshot.forEach(doc => {
+
+        const data = doc.data();
+
+        if(data.puzzleTime !== undefined && data.puzzleTime !== "Time Up"){
+            data.puzzleTime = Number(data.puzzleTime);
+            completed.push(data);
+        } else {
+            notCompleted.push(data);
+        }
+
+    });
+
+    completed.sort((a, b) => a.puzzleTime - b.puzzleTime);
+
+    const body = document.getElementById("leaderboardBody");
+    body.innerHTML = "";
+
+    let rank = 1;
+
+    completed.forEach(data => {
+
+        body.innerHTML += `
+            <tr>
+                <td>${rank}</td>
+                <td>${data.name}</td>
+                <td>${data.email}</td>
+                <td>${data.year}</td>
+                <td>${data.department}</td>
+                <td>${data.college}</td>
+                <td>${data.phone}</td>
+                <td>${formatTime(data.puzzleTime)}</td>
+            </tr>
+        `;
+
+        rank++;
+
+    });
+
+    notCompleted.forEach(data => {
+
+        body.innerHTML += `
+            <tr>
+                <td>-</td>
+                <td>${data.name}</td>
+                <td>${data.email}</td>
+                <td>${data.year}</td>
+                <td>${data.department}</td>
+                <td>${data.college}</td>
+                <td>${data.phone}</td>
+                <td>Not Completed</td>
+            </tr>
+        `;
+
+    });
+
+});
+
+    let completed = [];
+    let notCompleted = [];
+
+    snapshot.forEach(doc => {
+
+        const data = doc.data();
+
+        if(data.puzzleTime !== undefined && data.puzzleTime !== "Time Up"){
+            data.puzzleTime = Number(data.puzzleTime);
+            completed.push(data);
+        } else {
+            notCompleted.push(data);
+        }
+    });
+
+    completed.sort((a, b) => a.puzzleTime - b.puzzleTime);
+
+    const body = document.getElementById("leaderboardBody");
+    body.innerHTML = "";
+
+    let rank = 1;
+
+    completed.forEach(data => {
+
+        body.innerHTML += `
+            <tr>
+                <td>${rank}</td>
+                <td>${data.name}</td>
+                <td>${data.email}</td>
+                <td>${data.year}</td>
+                <td>${data.department}</td>
+                <td>${data.college}</td>
+                <td>${data.phone}</td>
+                <td>${formatTime(data.puzzleTime)}</td>
+            </tr>
+        `;
+
+        rank++;
+    });
+
+    notCompleted.forEach(data => {
+
+        body.innerHTML += `
+            <tr>
+                <td>-</td>
+                <td>${data.name}</td>
+                <td>${data.email}</td>
+                <td>${data.year}</td>
+                <td>${data.department}</td>
+                <td>${data.college}</td>
+                <td>${data.phone}</td>
+                <td>Not Completed</td>
+            </tr>
+        `;
+    });
+
+};
+
+</script>
+
+<script>
+const starsContainer = document.getElementById("stars");
+
+for(let i=0;i<120;i++){
+    let star = document.createElement("div");
+    star.classList.add("star");
+
+    star.style.left = Math.random()*100 + "vw";
+    star.style.bottom = "-10px";
+    star.style.width = star.style.height = (2 + Math.random()*3) + "px";
+    star.style.animationDuration = (6 + Math.random()*8) + "s";
+    star.style.animationDelay = Math.random()*5 + "s";
+
+    starsContainer.appendChild(star);
+}
+</script>
+
+</body>
+</html>

@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Event Registration</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap" rel="stylesheet">
+
+<style>
+body{
+    margin:0;
+    height:100vh;
+    overflow:hidden;
+    background: url("bg.png") no-repeat center center;
+    background-size: cover;
+    font-family: 'Orbitron', sans-serif;
+    position:relative;
+}
+
+/* Department Title */
+.top-logo{
+    position: fixed;
+    top: 30px;
+    left: 50%;
+    transform: translateX(-50%);
+    text-align: center;
+    z-index: 10;
+}
+
+.line1{
+    font-size: 16px;
+    letter-spacing: 6px;
+    color: #7df9ff;
+}
+
+.line2{
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: 4px;
+    color: #ffffff;
+    text-shadow:0 0 8px #00ffff,0 0 20px #0088ff;
+}
+
+/* Form Box */
+.form-box{
+    position:absolute;
+    top:55%;
+    left:50%;
+    transform:translate(-50%,-50%);
+    width:380px;
+    padding:35px;
+    border-radius:15px;
+    background: rgba(0,0,0,0.65);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 0 25px rgba(0,255,255,0.4);
+    text-align:center;
+    color:white;
+}
+
+.form-box input,
+.form-box select{
+    width:100%;
+    padding:10px;
+    margin:8px 0;
+    border:none;
+    border-radius:8px;
+    outline:none;
+    font-family: 'Orbitron', sans-serif;
+}
+
+.form-box button{
+    width:100%;
+    padding:12px;
+    margin-top:12px;
+    background: transparent;
+    border:2px solid #00ffff;
+    color:#00ffff;
+    border-radius:8px;
+    cursor:pointer;
+    transition:0.3s ease;
+}
+
+.form-box button:hover{
+    background:#00ffff;
+    color:#000;
+}
+
+/* Stars */
+.stars{
+    position:absolute;
+    width:100%;
+    height:100%;
+    overflow:hidden;
+    z-index:0;
+}
+
+.star{
+    position:absolute;
+    background:white;
+    border-radius:50%;
+    opacity:0;
+    animation: moveStars linear infinite;
+}
+
+@keyframes moveStars{
+    0%{ transform: translateY(0); opacity:0; }
+    10%{ opacity:1; }
+    100%{ transform: translateY(-120vh); opacity:0; }
+}
+</style>
+</head>
+
+<body>
+
+<div class="top-logo">
+    <span class="line1">DEPARTMENT OF</span><br>
+    <span class="line2">ARTIFICIAL INTELLIGENCE AND DATA SCIENCE</span>
+</div>
+
+<div class="stars" id="stars"></div>
+
+<div class="form-box">
+<h2>EVENT REGISTRATION</h2>
+
+<form id="regForm">
+
+<input type="text" id="name" placeholder="Full Name" required>
+<input type="email" id="email" placeholder="Email Address" required>
+
+<select id="year" required>
+<option value="">Select Year</option>
+<option>1st Year</option>
+<option>2nd Year</option>
+<option>3rd Year</option>
+<option>4th Year</option>
+</select>
+
+<input type="text" id="dept" placeholder="Department" required>
+<input type="text" id="college" placeholder="College Name" required>
+<input type="tel" id="phone" placeholder="Phone Number" required>
+
+<button type="submit">SUBMIT</button>
+
+</form>
+</div>
+
+<!-- STAR SCRIPT -->
+<script>
+const starsContainer = document.getElementById("stars");
+
+for(let i=0;i<100;i++){
+    let star = document.createElement("div");
+    star.classList.add("star");
+
+    star.style.left = Math.random()*100 + "vw";
+    star.style.bottom = "-10px";
+    star.style.width = star.style.height = (2 + Math.random()*3) + "px";
+    star.style.animationDuration = (6 + Math.random()*8) + "s";
+    star.style.animationDelay = Math.random()*5 + "s";
+
+    starsContainer.appendChild(star);
+}
+</script>
+
+<!-- FIREBASE SCRIPT -->
+<script type="module">
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getFirestore, collection, addDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAKLLtZDr3ORwL-A4QRL8c-OvW_E1vnNY",
+  authDomain: "ai-event-registration.firebaseapp.com",
+  projectId: "ai-event-registration",
+  storageBucket: "ai-event-registration.firebasestorage.app",
+  messagingSenderId: "135670299425",
+  appId: "1:135670299425:web:f4832732b46fa1fafadc60",
+  measurementId: "G-7668Y0S852"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+/* ✅ ONLY ONE SUBMIT LISTENER */
+
+document.getElementById("regForm").addEventListener("submit", async function(e){
+    e.preventDefault();
+
+    const candidate = {
+        name: document.getElementById("name").value,
+        email: document.getElementById("email").value,
+        year: document.getElementById("year").value,
+        department: document.getElementById("dept").value,
+        college: document.getElementById("college").value,
+        phone: document.getElementById("phone").value,
+        timestamp: new Date()
+    };
+try {
+    await addDoc(collection(db, "candidates"), candidate);
+
+    localStorage.setItem("candidateEmail", candidate.email);
+
+    alert("Registration Successful!");
+
+  
+
+    window.location.href = "round1.html";
+
+} catch (error) {
+    alert("Error saving data!");
+    console.error(error);
+}
+
+   
+});
+
+</script>
+
+
+</body>
+</html>

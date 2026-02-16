@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Round 1 - Crime Round</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap" rel="stylesheet">
+
+<style>
+body{
+    margin:0;
+    height:100vh;
+    overflow:hidden;
+    background:url("bg.png") no-repeat center center;
+    background-size:cover;
+    font-family:'Orbitron', sans-serif;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    color:white;
+    text-align:center;
+    position:relative;
+}
+
+h2{
+    letter-spacing:4px;
+    margin-bottom:20px;
+    text-shadow:0 0 10px #00ffff;
+    z-index:5;
+}
+
+.start-btn{
+    padding:15px 40px;
+    border:2px solid #00ffff;
+    background:transparent;
+    color:#00ffff;
+    border-radius:10px;
+    cursor:pointer;
+    font-size:18px;
+    letter-spacing:3px;
+    transition:0.3s;
+    z-index:5;
+}
+
+.start-btn:hover{
+    background:#00ffff;
+    color:black;
+    box-shadow:0 0 20px #00ffff;
+}
+
+video{
+    width:75%;
+    max-width:900px;
+    border-radius:12px;
+    display:none;
+    z-index:5;
+}
+
+.question-section{
+    display:none;
+    margin-top:20px;
+    z-index:5;
+}
+
+.question-section img{
+    width:80%;
+    max-width:900px;
+    margin-bottom:20px;
+    border-radius:12px;
+}
+
+.option-btn{
+    display:block;
+    margin:10px auto;
+    padding:12px 30px;
+    border:2px solid #00ffff;
+    background:transparent;
+    color:#00ffff;
+    border-radius:8px;
+    cursor:pointer;
+    width:250px;
+    transition:0.3s;
+}
+
+.option-btn:hover{
+    background:#00ffff;
+    color:black;
+}
+
+/* ⭐ Floating Stars */
+.stars{
+    position:absolute;
+    width:100%;
+    height:100%;
+    overflow:hidden;
+    z-index:0;
+}
+
+.star{
+    position:absolute;
+    background:white;
+    border-radius:50%;
+    opacity:0;
+    animation: moveStars linear infinite;
+}
+
+@keyframes moveStars{
+    0%{ transform: translateY(0); opacity:0; }
+    10%{ opacity:1; }
+    100%{ transform: translateY(-120vh); opacity:0; }
+}
+</style>
+</head>
+
+<body>
+
+<div class="stars" id="stars"></div>
+
+<h2>ROUND 1</h2>
+
+<button class="start-btn" id="startBtn" onclick="startRound()">START ROUND</button>
+
+<video id="crimeVideo"></video>
+
+<div class="question-section" id="questionBox">
+    <img id="questionImage" src="">
+    <button class="option-btn" onclick="checkAnswer('A')">Option A</button>
+    <button class="option-btn" onclick="checkAnswer('B')">Option B</button>
+    <button class="option-btn" onclick="checkAnswer('C')">Option C</button>
+</div>
+
+<script>
+
+/* ⭐ Star Animation */
+const starsContainer = document.getElementById("stars");
+for(let i=0;i<120;i++){
+    let star = document.createElement("div");
+    star.classList.add("star");
+    star.style.left = Math.random()*100 + "vw";
+    star.style.bottom = "-10px";
+    star.style.width = star.style.height = (2 + Math.random()*3) + "px";
+    star.style.animationDuration = (6 + Math.random()*8) + "s";
+    star.style.animationDelay = Math.random()*5 + "s";
+    starsContainer.appendChild(star);
+}
+
+/* Game Logic */
+
+let currentRound = 1;
+let score = 0;
+
+const correctAnswers = {
+    1: "C",
+    2: "B",
+    3: "B"
+};
+
+const video = document.getElementById("crimeVideo");
+const questionBox = document.getElementById("questionBox");
+const questionImage = document.getElementById("questionImage");
+
+async function startRound(){
+
+  
+
+    document.getElementById("startBtn").style.display = "none";
+    loadVideo(currentRound);
+}
+
+
+function loadVideo(round){
+    video.style.display = "block";
+    questionBox.style.display = "none";
+    video.src = "video" + round + ".mp4";
+    video.play();
+}
+
+video.onended = function(){
+    video.style.display = "none";
+    questionImage.src = "image" + currentRound + ".png";
+    questionBox.style.display = "block";
+};
+
+function checkAnswer(selected){
+
+    if(selected === correctAnswers[currentRound]){
+        score++;
+    }
+
+    currentRound++;
+
+    if(currentRound <= 3){
+        loadVideo(currentRound);
+    }
+    else{
+        localStorage.setItem("round1Score", score);
+window.location.replace("selected.html");
+    }
+}
+
+
+
+
+
+</script>
+
+
+</body>
+</html>

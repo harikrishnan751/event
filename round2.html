@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Round 2 - Puzzle Round</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600&display=swap" rel="stylesheet">
+
+<style>
+    
+body{
+
+    margin:0;
+    height:100vh;
+    overflow:hidden;
+    background:url("bg.png") no-repeat center center;
+    background-size:cover;
+    font-family:'Orbitron', sans-serif;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    color:white;
+    position:relative;
+}
+
+
+/* Title */
+h2{
+    margin-bottom:10px;
+    text-shadow:0 0 10px #00ffff;
+    z-index:5;
+}
+
+/* Timer */
+.timer{
+    font-size:22px;
+    margin-bottom:20px;
+    color:#00ffff;
+    z-index:5;
+}
+
+/* Puzzle Layout */
+.container{
+    display:flex;
+    gap:50px;
+    z-index:5;
+}
+
+.source, .target{
+    width:420px;
+    height:420px;
+    display:grid;
+    grid-template-columns: repeat(4, 1fr);
+    grid-template-rows: repeat(4, 1fr);
+    gap:2px;
+    border:2px solid #00ffff;
+    padding:5px;
+}
+
+.piece{
+    width:100%;
+    height:100%;
+    background-image:url("puzzle.png");
+    background-size:400px 400px;
+    cursor:grab;
+    border:1px solid #00ffff;
+}
+
+.slot{
+    width:100%;
+    height:100%;
+    border:1px dashed #00ffff;
+}
+
+/* ⭐ Floating Stars */
+.stars{
+    position:absolute;
+    width:100%;
+    height:100%;
+    overflow:hidden;
+    z-index:0;
+}
+
+.star{
+    position:absolute;
+    background:white;
+    border-radius:50%;
+    opacity:0;
+    animation: moveStars linear infinite;
+}
+
+@keyframes moveStars{
+    0%{ transform: translateY(0); opacity:0; }
+    10%{ opacity:1; }
+    100%{ transform: translateY(-120vh); opacity:0; }
+}
+</style>
+</head>
+
+<body>
+
+<div class="stars" id="stars"></div>
+
+<h2>ROUND 2 - COMPLETE THE PUZZLE</h2>
+<div class="timer" id="timer">Time Left: 5:00</div>
+
+<div class="container">
+    <div class="source" id="source"></div>
+    <div class="target" id="target"></div>
+</div>
+
+<script>
+    
+
+/* ⭐ STAR ANIMATION */
+const starsContainer = document.getElementById("stars");
+
+for(let i=0;i<120;i++){
+    let star = document.createElement("div");
+    star.classList.add("star");
+
+    star.style.left = Math.random()*100 + "vw";
+    star.style.bottom = "-10px";
+    star.style.width = star.style.height = (2 + Math.random()*3) + "px";
+    star.style.animationDuration = (6 + Math.random()*8) + "s";
+    star.style.animationDelay = Math.random()*5 + "s";
+
+    starsContainer.appendChild(star);
+}
+
+/* ===== PUZZLE SETUP ===== */
+
+const size = 4;
+const total = size * size;
+
+const source = document.getElementById("source");
+const target = document.getElementById("target");
+
+let pieces = [];
+let draggedPiece = null;
+
+for(let i=0;i<total;i++){
+    pieces.push(i);
+}
+
+pieces.sort(() => Math.random() - 0.5);
+
+pieces.forEach(pos => {
+
+    const piece = document.createElement("div");
+    piece.classList.add("piece");
+    piece.draggable = true;
+    piece.dataset.correct = pos;
+
+    const row = Math.floor(pos / size);
+    const col = pos % size;
+
+    piece.style.backgroundPosition =
+        `-${col*(400/size)}px -${row*(400/size)}px`;
+
+    piece.addEventListener("dragstart", e => draggedPiece = e.target);
+
+    source.appendChild(piece);
+});
+
+for(let i=0;i<total;i++){
+
+    const slot = document.createElement("div");
+    slot.classList.add("slot");
+    slot.dataset.index = i;
+
+    slot.addEventListener("dragover", e => e.preventDefault());
+    slot.addEventListener("drop", dropToSlot);
+
+    target.appendChild(slot);
+}
+
+source.addEventListener("dragover", e => e.preventDefault());
+source.addEventListener("drop", () => {
+    if(draggedPiece) source.appendChild(draggedPiece);
+});
+
+function dropToSlot(e){
+
+    const slot = e.target;
+    if(!slot.classList.contains("slot")) return;
+
+    if(slot.firstChild){
+        slot.firstChild.remove();
+    }
+
+    slot.appendChild(draggedPiece);
+    checkWin();
+}
+
+/* ===== TIMER ===== */
+
+let totalTime = 300;
+let timeLeft = totalTime;
+
+const timerDisplay = document.getElementById("timer");
+
+const timer = setInterval(function(){
+
+    let minutes = Math.floor(timeLeft / 60);
+    let seconds = timeLeft % 60;
+
+    if(seconds < 10) seconds = "0" + seconds;
+
+    timerDisplay.innerText = "Time Left: " + minutes + ":" + seconds;
+
+    timeLeft--;
+
+    if(timeLeft < 0){
+        clearInterval(timer);
+        window.location.href = "thankyou.html";
+    }
+
+}, 1000);
+
+/* ===== CHECK COMPLETION ===== */
+
+function checkWin(){
+
+    const slots = document.querySelectorAll(".slot");
+    let correct = true;
+    
+
+    slots.forEach(slot => {
+        if(!slot.firstChild ||
+           parseInt(slot.firstChild.dataset.correct) !== parseInt(slot.dataset.index)){
+            correct = false;
+        }
+    });
+
+    if(correct){
+
+        clearInterval(timer);
+
+        let timeUsed = totalTime - timeLeft;
+
+        saveTimeToFirebase(timeUsed).then(() => {
+            window.location.href = "thankyou.html";
+        });
+    }
+}
+</script>
+
+
+
+
+
+
+
+
+
+<!-- ===== FIREBASE ===== -->
+<script type="module">
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getFirestore, collection, query, where, getDocs, updateDoc, doc } 
+from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAKLLtZDr3ORwL-A4QRL8c-OvW_E1vnNY",
+  authDomain: "ai-event-registration.firebaseapp.com",
+  projectId: "ai-event-registration",
+  storageBucket: "ai-event-registration.firebasestorage.app",
+  messagingSenderId: "135670299425",
+  appId: "1:135670299425:web:f4832732b46fa1fafadc60"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+async function saveTimeToFirebase(timeUsed){
+
+    const email = localStorage.getItem("candidateEmail");
+
+    if(!email){
+        alert("Email not found. Please register again.");
+        return;
+    }
+
+    const q = query(
+        collection(db, "candidates"),
+        where("email", "==", email)
+    );
+
+    const snapshot = await getDocs(q);
+
+    if(snapshot.empty){
+        alert("Candidate not found!");
+        return;
+    }
+
+    const promises = [];
+
+    snapshot.forEach(documentData => {
+
+        const candidateRef = doc(db, "candidates", documentData.id);
+
+        promises.push(
+            updateDoc(candidateRef, {
+                puzzleTime: Number(timeUsed)
+            })
+        );
+    });
+
+    return Promise.all(promises);
+}
+
+window.saveTimeToFirebase = saveTimeToFirebase;
+
+
+
+</script>
+
+
+</body>
+</html>
